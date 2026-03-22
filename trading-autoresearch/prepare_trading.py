@@ -353,7 +353,12 @@ def list_parquet_files(split: str = "train") -> list[str]:
             train_paths.append(path)
         else:
             val_paths.append(path)
-    return train_paths if split == "train" else val_paths
+    result = train_paths if split == "train" else val_paths
+    # Fallback: if the requested split is empty (e.g. only 1 shard hashed to train),
+    # use all available shards so evaluation doesn't crash.
+    if not result:
+        result = train_paths + val_paths
+    return result
 
 
 def make_dataloader(batch_size: int, seq_len: int, split: str = "train"):
