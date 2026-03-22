@@ -1,0 +1,244 @@
+{
+  "title": "Risk Analysis: 5-Minute Crypto Prediction Market Bot",
+  "classification": "HIGH RISK / DO NOT DEPLOY AT SCALE",
+  "date": "March 2026",
+  "executive_summary": "The claimed $2,314/night profit from a 5-minute crypto prediction market bot is almost certainly misleading. The 3% taker fee on Polymarket crypto markets creates an asymmetric payoff where losses exceed wins (lose $0.535 vs win $0.435 per contract). This requires >55.15% win rate just to break even. At a realistic 55% win rate, Kelly criterion is NEGATIVE (-0.34%), meaning the mathematically optimal bet is zero. The poster monetizes attention via affiliate links, not trading profits.",
+
+  "sections": {
+    "1_capital_at_risk": {
+      "cost_per_contract": {
+        "buy_price_mid": "$0.50",
+        "effective_buy_with_spread_and_fee": "$0.535 (2c half-spread + 1.5c taker fee)",
+        "win_payout_after_fee": "$0.97 (settlement $1.00 minus 3% fee)",
+        "profit_per_win": "$0.435",
+        "loss_per_loss": "$0.535",
+        "payoff_ratio": 0.813,
+        "critical_insight": "YOU LOSE MORE WHEN WRONG THAN YOU WIN WHEN RIGHT"
+      },
+      "break_even_win_rate": "55.15% — need to win 55%+ just to break even after fees",
+      "feasibility_by_account_size": [
+        {"account": "$10,000", "risk_per_trade": "$50", "contracts_per_trade": 93, "ev_per_trade": "$13.39", "trades_needed_per_night": 173, "max_daily_loss": "$200"},
+        {"account": "$25,000", "risk_per_trade": "$125", "contracts_per_trade": 233, "ev_per_trade": "$33.55", "trades_needed_per_night": 69, "max_daily_loss": "$500"},
+        {"account": "$50,000", "risk_per_trade": "$250", "contracts_per_trade": 467, "ev_per_trade": "$67.25", "trades_needed_per_night": 35, "max_daily_loss": "$1,000"},
+        {"account": "$100,000", "risk_per_trade": "$500", "contracts_per_trade": 934, "ev_per_trade": "$134.50", "trades_needed_per_night": 18, "max_daily_loss": "$2,000"},
+        {"account": "$250,000", "risk_per_trade": "$1,250", "contracts_per_trade": 2336, "ev_per_trade": "$336.38", "trades_needed_per_night": 7, "max_daily_loss": "$5,000"}
+      ],
+      "verdict": "To make $2,314/night at 0.5% risk requires either $100k+ with 18+ trades/night, or violating the 0.5% risk rule. Neither was disclosed."
+    },
+
+    "2_kelly_criterion": {
+      "results": [
+        {"win_rate": "55%", "full_kelly": "-0.34%", "half_kelly": "-0.17%", "verdict": "NEGATIVE EV — Do not bet"},
+        {"win_rate": "60%", "full_kelly": "10.80%", "half_kelly": "5.40%", "verdict": "Marginal edge, high variance"},
+        {"win_rate": "65%", "full_kelly": "21.95%", "half_kelly": "10.98%", "verdict": "Moderate edge"},
+        {"win_rate": "70%", "full_kelly": "33.10%", "half_kelly": "16.55%", "verdict": "Strong edge IF real"}
+      ],
+      "critical_finding": "At realistic 55% WR, Kelly is NEGATIVE. The mathematically optimal bet size is ZERO. The strategy destroys capital at realistic win rates.",
+      "context": "Professional sports bettors average 53-55%. Top quant funds target 55-60%. The claimed 70% on 5-min crypto is extraordinary."
+    },
+
+    "3_monte_carlo_simulation": {
+      "parameters": "10,000 simulations, 100 nights, 50 trades/night, $100k starting capital",
+      "optimistic_70pct_wr": {
+        "ruin_rate": "0.0%",
+        "profitable": "100%",
+        "median_final_capital": "$52.9M",
+        "red_flag": "Turning $100k into $53M in 100 nights is absurd. If anyone had this edge, they would not share it on Twitter."
+      },
+      "realistic_55pct_wr": {
+        "ruin_rate": "0.0% (with loss limits)",
+        "profitable": "36.8%",
+        "median_final_capital": "$91,318 (lost ~$9k from $100k start)",
+        "5th_percentile": "$59,805 (lost ~$40k)",
+        "verdict": "63.2% of traders LOSE money even with disciplined position sizing"
+      }
+    },
+
+    "4_statistical_significance": {
+      "sample_size_requirements": {
+        "90pct_confidence_wr_above_50": "15 trades minimum",
+        "95pct_confidence_wr_above_50": "21 trades minimum",
+        "95pct_confidence_wr_above_breakeven": "32 trades minimum",
+        "99pct_confidence_wr_above_breakeven": "55 trades minimum"
+      },
+      "verdict": "One night of ~50 trades is statistically meaningless. Need 500+ trades minimum to have reasonable confidence in edge.",
+      "survivorship_bias": "The poster showed ONE profitable night. What happened on nights 2-100? How many people tried and lost silently?",
+      "affiliate_signal": "Presence of affiliate/referral links is the strongest signal. If strategy worked, sharing it publicly is negative EV (competition erodes edge). Rational explanation: the post monetizes attention, not trading."
+    },
+
+    "5_drawdown_scenarios": {
+      "flash_crash": {
+        "description": "BTC 5-10% move in 5 minutes (has happened: May 2021, March 2020, Nov 2022)",
+        "impact": "All open YES positions on 'BTC up' contracts go to $0 simultaneously",
+        "with_10_positions": "10 positions at 0.5% each = 5% instant loss, exceeding 2% daily limit",
+        "if_risk_limits_violated": "10-20% loss possible in fast markets"
+      },
+      "liquidity_evaporation": {
+        "description": "Spreads widen from 4c to 15-20c during volatile periods",
+        "impact": "Arbitrage disappears, bot either idles or crosses wider spreads at negative EV",
+        "note": "Market makers pull liquidity exactly when you need it most"
+      },
+      "consecutive_losses": {
+        "at_70pct_wr": {
+          "5_losses": "0.24% chance (1 in 417), -2.5% impact",
+          "7_losses": "0.022% chance (1 in 4,572), -3.5% impact",
+          "10_losses": "0.0006% chance (1 in 169,350), -5.0% impact"
+        },
+        "at_55pct_wr_realistic": {
+          "5_losses": "1.85% chance (1 in 54), -2.5% impact",
+          "7_losses": "0.37% chance (1 in 268), -3.5% impact",
+          "10_losses": "0.034% chance (1 in 2,948), -5.0% impact",
+          "note": "Over 5,000 trades (100 nights), a 10-loss streak is virtually certain"
+        }
+      }
+    },
+
+    "6_counterparty_and_platform_risk": {
+      "smart_contract_risk": {
+        "severity": "HIGH",
+        "details": "Polymarket on Polygon (sidechain, different security than Ethereum L1). Bridge risk for USDC. Polygon-based exploits have occurred (Vulcan Forged $140M).",
+        "mitigation": "Never keep more on Polymarket than you're willing to lose entirely"
+      },
+      "oracle_manipulation": {
+        "severity": "MEDIUM",
+        "details": "UMA optimistic oracle with dispute period. 5-min contracts create tight settlement windows. Manipulation profitable if cost < expected profit.",
+        "precedent": "UMA oracle disputes have occurred on Polymarket political markets"
+      },
+      "fee_structure_risk": {
+        "severity": "HIGH",
+        "details": "3% taker fees introduced Jan 2026. Can change anytime without notice. If fees increase to 5%, break-even WR jumps to ~57%.",
+        "verdict": "Your entire edge can be eliminated by a fee change you don't control"
+      },
+      "regulatory_risk": {
+        "severity": "HIGH",
+        "details": "CFTC settled with Polymarket in 2022 ($1.4M fine). 5-min crypto contracts may be classified as swaps/futures. Account freezing risk.",
+        "jurisdiction": "US persons face different legal exposure than non-US"
+      },
+      "account_risk": {
+        "severity": "MEDIUM",
+        "details": "Accounts banned for ToS violations. Aggressive bot trading may trigger rate limits or bans. No FDIC/SIPC protection."
+      }
+    },
+
+    "7_operational_risk": {
+      "failure_modes": [
+        {"risk": "Bug entering wrong order size", "probability": "Medium", "impact": "Catastrophic (10x intended position)", "mitigation": "Position size hard limits in code"},
+        {"risk": "API key compromise", "probability": "Low-Medium", "impact": "Total account loss", "mitigation": "Key rotation, IP whitelisting, separate trading account"},
+        {"risk": "Bot runs unattended, market regime changes", "probability": "High", "impact": "Gradual capital destruction", "mitigation": "Daily human review, auto-shutdown on drawdown"},
+        {"risk": "Internet outage during open positions", "probability": "Medium", "impact": "Positions expire unfavorably", "mitigation": "Redundant connections, position time limits"},
+        {"risk": "Polygon gas spike", "probability": "Low", "impact": "Failed transactions, stuck orders", "mitigation": "Gas price limits, pre-funded gas"},
+        {"risk": "Race condition in order logic", "probability": "Medium", "impact": "Duplicate orders, excess exposure", "mitigation": "Idempotent order IDs, position reconciliation"}
+      ],
+      "unattended_bot_problem": "Most dangerous risk. Bot can enter losing feedback loop, accumulate correlated positions, continue through regime changes, or hit rate limits and fail to cancel orders."
+    },
+
+    "8_correlation_and_systemic_risk": {
+      "position_correlation": {
+        "insight": "All 5-min BTC contracts are effectively the same bet with different expiry times. 10 'independent' BTC positions ≈ 1x diversification with 10x exposure.",
+        "portfolio_var_example": "Individual VaR 0.5%, correlation ρ=0.85, n=10 positions: Portfolio VaR ≈ 4.65% — which is 2.3x the 2% daily loss limit",
+        "verdict": "A single adverse BTC move can blow through daily stop in minutes"
+      },
+      "systemic_scenarios": [
+        "Crypto market-wide selloff: ALL positions lose simultaneously",
+        "Polymarket liquidity crisis: Can't exit at any price",
+        "Stablecoin depeg (USDC): All collateral loses value",
+        "Polygon network congestion: Transactions stuck, can't settle"
+      ]
+    },
+
+    "9_micro_arbitrage_myth": {
+      "claimed": "Buy YES + NO when sum < $1.00",
+      "reality": [
+        "Rarity: Efficient markets keep YES+NO very close to $1.00. Opportunities are milliseconds.",
+        "Size: Only small amounts available at favorable prices when they exist.",
+        "Competition: Professional market makers with co-located servers capture these first.",
+        "Fees: 3% taker on BOTH legs means you need YES+NO < $0.94 to profit — essentially never happens in liquid markets.",
+        "Execution risk: Buying YES at $0.48 doesn't guarantee NO is still at $0.48 when second order fills."
+      ],
+      "arbitrage_income_reality": "As more bots enter, arbitrage profits converge to zero. Well-established principle in financial economics."
+    },
+
+    "10_risk_framework_for_bot": {
+      "hard_limits": {
+        "max_position_size": "0.25% of capital (NOT 0.5%)",
+        "max_daily_loss": "1.5% of capital",
+        "max_weekly_loss": "3.0% of capital",
+        "max_drawdown_shutdown": "5.0% from peak — bot stops, human reviews",
+        "max_concurrent_positions": 5,
+        "max_correlated_exposure": "1.0% total across all same-asset positions",
+        "max_single_asset_positions": 3
+      },
+      "soft_limits": {
+        "win_rate_alert": "Alert if trailing 50-trade WR < 58%",
+        "consecutive_losses": "Alert after 4, pause after 6",
+        "spread_widening": "Pause if spread > 6 cents",
+        "execution_slippage": "Alert if avg slippage > 1 cent"
+      },
+      "circuit_breakers": {
+        "flash_crash": "Pause all trading if BTC moves > 3% in 5 min",
+        "api_error_rate": "Shut down if > 5% of API calls fail",
+        "position_reconciliation": "Shut down if calculated vs actual positions diverge",
+        "daily_trade_count": "Max 100 trades/day initially"
+      },
+      "position_sizing_formula": {
+        "formula": "f* = half_kelly × confidence_in_edge",
+        "half_kelly": "((b × p - q) / b) / 2, where b = 0.813",
+        "confidence": "min(1, trades_completed / 500)",
+        "example": "At 60% WR after 100 trades: f* = 5.4% × 0.2 = 1.08% per trade"
+      },
+      "auto_shutdown_conditions": [
+        "Daily loss limit hit (1.5%)",
+        "Weekly loss limit hit (3.0%)",
+        "Drawdown from peak exceeds 5%",
+        "Win rate drops below 55% over 100 trades",
+        "Average spread exceeds 8 cents for 30 minutes",
+        "Any API errors preventing position reconciliation",
+        "Polygon gas exceeds 500 gwei",
+        "BTC 5-min volatility exceeds 2 stdev from 30-day average"
+      ],
+      "monitoring_dashboard": {
+        "real_time": ["P&L", "open positions", "exposure by asset", "win rate (trailing 20/50/100)"],
+        "daily": ["Sharpe ratio", "max drawdown", "average slippage", "fee costs", "spread analysis"],
+        "weekly": ["Win rate trend", "edge decay detection", "correlation analysis", "regime change indicators"],
+        "monthly": ["Full strategy review — is the edge still present?"]
+      }
+    },
+
+    "11_income_claim_debunking": [
+      {"claim": "$2,314/night first night", "reality": "Survivorship bias. One night is noise, not signal."},
+      {"claim": "70% win rate", "reality": "Extraordinary claim requiring extraordinary evidence. Unverifiable from one night."},
+      {"claim": "$400-$700/day market-making", "reality": "Possible for professional setups with $500k+ capital and sophisticated infrastructure. Not achievable from a Twitter thread."},
+      {"claim": "$50k-$80k/month alert bots", "reality": "Revenue from SELLING alerts, not from trading. Classic info-product business model."},
+      {"claim": "$20-$30/hour simple arbitrage", "reality": "Rapidly converging to zero as more bots enter. Requires latency advantage."},
+      {"claim": "0.5% risk per trade", "reality": "Reasonable parameter but inconsistent with claimed profit at any reasonable account size."}
+    ],
+
+    "12_bottom_line": {
+      "expected_outcomes_per_100_people": [
+        {"outcome": "Never finish building the bot", "percentage": "40%", "count": 40},
+        {"outcome": "Bot works but loses money gradually", "percentage": "30%", "count": 30},
+        {"outcome": "Bot works, breaks even (minus time invested)", "percentage": "15%", "count": 15},
+        {"outcome": "Bot works, makes modest profit ($100-500/month)", "percentage": "10%", "count": 10},
+        {"outcome": "Bot works, makes claimed returns ($2k+/night)", "percentage": "<1%", "count": "0-1"},
+        {"outcome": "Catastrophic loss (bug, hack, or platform issue)", "percentage": "5%", "count": 5}
+      ],
+      "maximum_recommended_capital": [
+        {"profile": "Beginner, learning to code bots", "max": "$500", "rationale": "Tuition cost for education"},
+        {"profile": "Experienced developer, new to trading", "max": "$2,000", "rationale": "Paper trade first, then small live"},
+        {"profile": "Experienced trader, new to Polymarket", "max": "$5,000", "rationale": "Already understands risk; testing platform"},
+        {"profile": "Professional with proven quantitative edge", "max": "$25,000", "rationale": "Scale up only after 500+ live trades confirm edge"}
+      ],
+      "final_recommendation": "DO NOT deploy with meaningful capital based on a Twitter post.",
+      "core_problems": [
+        "Negative Kelly at realistic win rates. The 3% taker fee requires >55% WR to break even. Most traders won't sustain this.",
+        "One night of data is statistically worthless. Need 500+ trades minimum. Paper trade first.",
+        "The poster monetizes attention, not trading. Affiliate links = the real business model.",
+        "Correlation risk is underappreciated. Multiple BTC positions = one big bet. Flash crash wipes all.",
+        "The edge, if it exists, will decay. More bots = tighter spreads = zero arbitrage. This is an arms race, not passive income."
+      ],
+      "if_you_proceed_anyway": "Start with $500. Paper trade 2 weeks. Live trade minimum size for 500 trades. Track every metric. Only scale up if math confirms real edge after fees. Be prepared to lose the entire amount. Treat it as tuition, not investment."
+    }
+  },
+
+  "methodology": "Monte Carlo simulation (10,000 paths, 100 nights, 50 trades/night) with Polymarket actual fee structure (3% taker, 2-4c spreads). All numbers assume binary contracts near 50% probability."
+}

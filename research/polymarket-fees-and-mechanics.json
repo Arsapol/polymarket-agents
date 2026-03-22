@@ -1,0 +1,174 @@
+{
+  "title": "Polymarket Fees & Trading Mechanics Research",
+  "compiled": "March 2026",
+  "sections": {
+    "1_trading_fees": {
+      "global_platform": {
+        "standard_markets": "Zero trading fees on most markets (as of March 2026)",
+        "fifteen_minute_crypto_markets": "Variable taker fees up to 3% depending on trade parameters and probability ranges (introduced January 2026). Covers BTC, ETH, SOL, XRP.",
+        "sports_markets": "Taker fees piloted starting February 18, 2026. Max effective fee rate of 1.56% at 50% probability, decreasing symmetrically toward extremes. Applies to NCAAB and Serie A markets.",
+        "maker_orders": "Always zero fees on all markets. Makers receive 25% rebate on taker fees in sports markets."
+      },
+      "us_regulated_exchange": {
+        "taker_fee": "10 basis points (0.10%) on Total Contract Premium",
+        "maker_rebate": "10 basis points (0.10%) on Total Contract Premium",
+        "deposit_withdrawal": "No fees"
+      },
+      "fee_timeline": [
+        "2024-2025: No fees charged; Polymarket subsidized liquidity through maker incentives",
+        "November 2025: US DCM launched with 0.10% taker fee / 0.10% maker rebate",
+        "January 2026: Taker fees introduced in 15-minute crypto markets (up to 3%)",
+        "February 2026: Taker fees piloted in select sports markets (NCAAB, Serie A)"
+      ],
+      "revenue": {
+        "weekly_fee_revenue_feb_2026": "Exceeded $1.08 million",
+        "fifteen_min_crypto_weekly_jan_2026": "$787,000 in one week"
+      }
+    },
+    "2_spread_costs": {
+      "display_logic": "Prices shown are the midpoint of the bid-ask spread in the order book. If spread exceeds $0.10, last traded price is shown instead.",
+      "typical_example": "34c bid / 40c ask = 6-cent spread = 37% displayed probability",
+      "liquidity_impact": "Spreads are tighter in high-volume markets (US elections, major crypto) and wider in niche/low-liquidity markets",
+      "hidden_cost_warning": "A 0% fee market with a 5-cent spread costs more than a 2% fee market with penny-wide quotes. Actual cost = explicit fees + spread."
+    },
+    "3_settlement_fees": {
+      "fee": "None. Zero settlement fees on winning positions.",
+      "winning_shares": "Automatically settle at $1.00 USDC each",
+      "losing_shares": "Settle at $0.00",
+      "resolution_mechanism": "UMA oracle system with bond-based proposal mechanism. Proposer posts USDC.e bond; if verified correct, bond returned plus reward; if incorrect, bond forfeited."
+    },
+    "4_withdrawal_fees": {
+      "polymarket_fee": "Zero for deposits and withdrawals",
+      "gas_fees_polygon": "~$0.02-$0.05 (fractions of a cent typical)",
+      "gas_fees_ethereum": "Standard ETH gas fees (higher, variable)",
+      "third_party_costs": {
+        "coinbase": "Often near zero",
+        "moonpay": "1-2% processing fee"
+      },
+      "notes": "Some withdrawal delays reported during Ethereum network congestion"
+    },
+    "5_how_polymarket_works": {
+      "core_mechanics": {
+        "market_type": "Binary outcome markets structured as YES/NO questions",
+        "share_pricing": "YES and NO shares priced between $0.00 and $1.00",
+        "complementary_pricing": "YES + NO always equals $1.00 (fully collateralized by USDC)",
+        "probability_interpretation": "Share price = market-implied probability (e.g., YES at $0.37 = 37%)"
+      },
+      "clob_order_book": {
+        "architecture": "Hybrid-decentralized Central Limit Order Book",
+        "off_chain": "Order matching and quoting for low latency and tight spreads",
+        "on_chain": "Position settlement using smart contracts on Polygon",
+        "order_types": "Limit orders (maker, sit on book) and market orders (taker, instant fill)",
+        "unified_book": "A YES buy at $0.60 matches against a No buy at $0.40 (prices sum to $1.00); operator creates new outcome tokens from collateral"
+      },
+      "resolution_process": [
+        "1. Outcome is proposed with a USDC.e bond",
+        "2. UMA oracle reviews and verifies the proposal",
+        "3. If approved: winning shares pay $1.00, losing shares worth $0.00",
+        "4. Bond returned to proposer (plus reward) if correct; forfeited if incorrect"
+      ],
+      "collateral": "All positions collateralized in USDC on Polygon network"
+    },
+    "6_api_access": {
+      "apis": {
+        "clob_api": "Order placement, cancellation, trading",
+        "gamma_markets_api": "Market data, metadata, pricing",
+        "core_api": "User data, positions, trades"
+      },
+      "rate_limits": {
+        "enforcement": "Cloudflare throttling (requests queued, not rejected)",
+        "reset_mechanism": "Sliding time windows",
+        "non_trading_queries": "Up to ~1,000 calls/hour for basic/free tier",
+        "free_tier": "~100 requests/minute",
+        "trading_endpoints": "Both burst limits (short spikes) and sustained limits",
+        "market_makers": "Higher rate limits via Builder Program"
+      },
+      "tiers": "Tiered system at docs.polymarket.com/builders/tiers with increasing rate limits and features",
+      "client_libraries": [
+        "Official Python client: py-clob-client",
+        "Official TypeScript client available",
+        "WebSocket support for real-time data"
+      ]
+    },
+    "7_recent_changes_2025_2026": [
+      {"date": "November 2025", "change": "Polymarket US DCM launched (CFTC-regulated); 0.10% taker fee, 0.10% maker rebate"},
+      {"date": "January 2026", "change": "Taker fees introduced in 15-minute crypto markets (up to 3%)"},
+      {"date": "February 18, 2026", "change": "Taker fees piloted in NCAAB and Serie A sports markets (max 1.56% at 50% probability)"},
+      {"date": "2025 full year", "change": "Platform processed $33.4 billion in global volume"},
+      {"date": "2025 full year", "change": "Zero-fee model maintained for standard markets to drive adoption"},
+      {"date": "Early 2026", "change": "Revenue generation phase began; weekly fee revenue exceeded $1.08M by February"}
+    ],
+    "8_fee_comparison": {
+      "polymarket_global": {
+        "maker_fees": "0%",
+        "taker_fees": "0% (standard); up to 3% (15-min crypto); up to 1.56% (sports)",
+        "settlement_fee": "None",
+        "deposit_withdrawal": "Free (+ minimal gas)",
+        "currency": "USDC (crypto)",
+        "regulation": "CFTC DCM (US entity)",
+        "volume_2025": "$33.4B"
+      },
+      "polymarket_us_dcm": {
+        "maker_fees": "0% (+ 0.10% rebate)",
+        "taker_fees": "0.10%",
+        "settlement_fee": "None",
+        "deposit_withdrawal": "Free",
+        "currency": "USDC",
+        "regulation": "CFTC DCM"
+      },
+      "kalshi": {
+        "maker_fees": "0% (+ 0.2-0.3% rebate)",
+        "taker_fees": "~0.6-1.75% variable by price using formula ceil(0.07 x contracts x price x (1-price))",
+        "settlement_fee": "None",
+        "deposit_withdrawal": "Free",
+        "currency": "USD (fiat)",
+        "regulation": "CFTC DCM",
+        "volume_2025": "$43.1B"
+      },
+      "metaculus": {
+        "type": "Forecasting platform, not financial trading",
+        "fees": "None (no monetary payouts)",
+        "strength": "Better for long-term technical questions where domain expertise matters"
+      },
+      "key_takeaways": [
+        "For trades priced 30c-70c, Polymarket is generally cheaper than Kalshi",
+        "Polymarket zero maker fees advantage is significant for limit order traders",
+        "Kalshi charges on all trades but offers maker rebates",
+        "Actual cost = explicit fees + spread: zero-fee markets may cost more if spreads are wide",
+        "Robinhood and Coinbase are entering prediction markets (fee structures TBD)"
+      ]
+    }
+  },
+  "sources": {
+    "official_documentation": [
+      {"title": "Polymarket Trading Fees", "url": "https://docs.polymarket.com/polymarket-learn/trading/fees"},
+      {"title": "Polymarket Rate Limits", "url": "https://docs.polymarket.com/api-reference/rate-limits"},
+      {"title": "Polymarket Price Calculation", "url": "https://docs.polymarket.com/polymarket-learn/trading/how-are-prices-calculated"},
+      {"title": "Polymarket Market Resolution", "url": "https://docs.polymarket.com/polymarket-learn/markets/how-are-markets-resolved"},
+      {"title": "Polymarket Maker Rebates", "url": "https://docs.polymarket.com/developers/market-makers/maker-rebates-program"},
+      {"title": "Polymarket US Fees & Hours", "url": "https://www.polymarketexchange.com/fees-hours.html"},
+      {"title": "Polymarket Builder Tiers", "url": "https://docs.polymarket.com/builders/tiers"}
+    ],
+    "news_and_analysis": [
+      {"title": "Polymarket US Fee Announcement", "url": "https://finance.yahoo.com/news/polymarket-reveals-fees-upcoming-us-212002637.html"},
+      {"title": "Polymarket US 0.01% Taker Fee", "url": "https://phemex.com/news/article/polymarket-us-introduces-001-taker-fee-on-contracts-32524"},
+      {"title": "Polymarket Fees Explained - CryptoNews", "url": "https://cryptonews.com/cryptocurrency/polymarket-fees/"},
+      {"title": "Polymarket Fees 2026 - Deadspin", "url": "https://deadspin.com/prediction-markets/polymarket/fees/"},
+      {"title": "Polymarket Fees 2026 - BallIsLife", "url": "https://ballislife.com/prediction-markets/polymarket/fees/"},
+      {"title": "Polymarket Fee Curve Analysis", "url": "https://quantjourney.substack.com/p/understanding-the-polymarket-fee"},
+      {"title": "Polymarket Taker Fee Implications", "url": "https://www.ainvest.com/news/polymarket-taker-fee-model-implications-liquidity-trading-dynamics-2601/"},
+      {"title": "Polymarket Fee Pilot Analysis", "url": "https://www.ainvest.com/news/polymarket-fee-pilot-liquidity-play-regulatory-trap-2602/"},
+      {"title": "Prediction Market Fees Comparison", "url": "https://defirate.com/learn/prediction-market-fees/"},
+      {"title": "Polymarket Deep Dive - BUVCG", "url": "https://medium.com/buvcg-research/polymarket-deep-dive-06afa8c9a02b"},
+      {"title": "Polymarket API Architecture", "url": "https://medium.com/@gwrx2005/the-polymarket-api-architecture-endpoints-and-use-cases-f1d88fa6c1bf"},
+      {"title": "Polymarket Sports Fee Revenue", "url": "https://www.panewslab.com/en/articles/019c6c19-555c-7603-a59a-1d68c381bcf4"},
+      {"title": "Polymarket Fee Model Change - MEXC", "url": "https://www.mexc.com/news/418634"}
+    ],
+    "comparisons": [
+      {"title": "Kalshi vs Polymarket - RotoGrinders", "url": "https://rotogrinders.com/best-prediction-market-apps/kalshi-vs-polymarket"},
+      {"title": "Kalshi vs Polymarket - DeFi Rate", "url": "https://defirate.com/prediction-markets/kalshi-vs-polymarket/"},
+      {"title": "Polymarket vs Kalshi vs Metaculus", "url": "https://getaitoolhub.com/articles/polymarket-vs-kalshi-vs-metaculus-prediction-platforms-2026"},
+      {"title": "Trading Mechanics - Substack", "url": "https://codepointer.substack.com/p/polymarket-buying-no-selling-yes"}
+    ]
+  }
+}

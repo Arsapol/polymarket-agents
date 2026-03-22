@@ -1,0 +1,838 @@
+{
+  "title": "Quantitative Trading Strategies: Mathematical Frameworks for Prediction Markets & Beyond",
+  "author": "Quant Analysis — Renaissance/Two Sigma/Jane Street Perspective",
+  "date": "March 2026",
+  "thesis": "Mathematics is the only durable moat in prediction markets. Speed decays, capital gets copied, but superior probability estimation and portfolio construction compound permanently.",
+
+  "strategy_1_kelly_portfolio_across_prediction_markets": {
+    "name": "Diversified Kelly Portfolio Across Prediction Markets",
+    "core_insight": "A single Kelly bet is volatile. A portfolio of 50+ uncorrelated Kelly-sized bets converges to the growth-optimal portfolio with dramatically reduced variance.",
+
+    "mathematical_framework": {
+      "single_asset_kelly": {
+        "formula": "f* = (b*p - q) / b",
+        "where": {
+          "f*": "Fraction of bankroll to wager",
+          "b": "Net odds (payout per $1 wagered, minus 1)",
+          "p": "True probability of winning",
+          "q": "1 - p (probability of losing)"
+        },
+        "example": "Market price = $0.40, your estimated p = 0.50, payout b = (1/0.40 - 1) = 1.5. f* = (1.5*0.50 - 0.50)/1.5 = 0.333 = 33.3% of bankroll"
+      },
+
+      "multi_asset_kelly": {
+        "description": "For N correlated assets, Kelly becomes a constrained optimization problem",
+        "formula": "f* = Sigma^{-1} * mu",
+        "where": {
+          "f*": "Vector of optimal fractions [f1, f2, ..., fN]",
+          "Sigma^{-1}": "Inverse of the covariance matrix of returns",
+          "mu": "Vector of expected excess returns [mu_1, mu_2, ..., mu_N]"
+        },
+        "constrained_form": "maximize E[log(1 + f^T * r)] subject to sum(f_i) <= 1, f_i >= 0",
+        "solution_method": "Convex optimization (scipy.optimize.minimize with method='SLSQP' or cvxpy)"
+      },
+
+      "diversification_benefit": {
+        "key_theorem": "For N uncorrelated bets each with edge e and Kelly fraction f*, the portfolio growth rate scales as N * f* * e while variance scales as sqrt(N) * sigma. Sharpe ratio improves by sqrt(N).",
+        "single_bet_growth": "g = p * log(1 + b*f) + q * log(1 - f)",
+        "portfolio_growth": "G = sum_i [p_i * log(1 + b_i * f_i) + q_i * log(1 - f_i)]",
+        "variance_reduction": "Var(portfolio) = sum_i [f_i^2 * Var(r_i)] + 2 * sum_{i<j} [f_i * f_j * Cov(r_i, r_j)]",
+        "practical_impact": "With 50 uncorrelated bets, drawdowns shrink by ~7x compared to a single bet of same total size",
+        "critical_caveat": "Prediction market bets are NOT stocks. They resolve to 0 or 1. The log-wealth framework still applies but the return distribution is Bernoulli, not Gaussian."
+      },
+
+      "fractional_kelly": {
+        "why": "Full Kelly is growth-optimal but has ~50% drawdowns. Half-Kelly sacrifices 25% of growth for ~50% less drawdown.",
+        "formula": "f_practical = alpha * f_kelly, where alpha in [0.25, 0.50]",
+        "recommended_alpha": 0.25,
+        "rationale": "In prediction markets, your edge estimate has high uncertainty. Quarter-Kelly is robust to estimation error. If your true edge is half what you think, quarter-Kelly still grows; full-Kelly would destroy capital."
+      },
+
+      "edge_estimation_uncertainty": {
+        "problem": "Kelly assumes you know p exactly. You don't. Your p-hat has estimation error.",
+        "solution": "Bayesian Kelly: integrate over posterior distribution of p",
+        "formula": "f_bayesian = E_posterior[f*(p)] = integral of f*(p) * posterior(p) dp",
+        "practical_approach": "Use Beta(alpha, beta) posterior for each binary market. f_bayesian is typically 30-60% of naive f_kelly.",
+        "implementation": "scipy.stats.beta for posterior, numerical integration for f_bayesian"
+      }
+    },
+
+    "portfolio_construction": {
+      "step_1": "Estimate true probability p_i for each market i (your model vs market price)",
+      "step_2": "Compute edge: edge_i = p_i - market_price_i (for YES), or (1-p_i) - (1-market_price_i) for NO",
+      "step_3": "Filter: only trade where |edge_i| > threshold (e.g., 5 cents after fees)",
+      "step_4": "Compute Kelly fraction for each, apply fractional multiplier (0.25)",
+      "step_5": "Check correlation matrix. If two markets are correlated (e.g., 'Trump wins' and 'Republican wins'), reduce combined allocation",
+      "step_6": "Solve multi-asset Kelly via convex optimization",
+      "step_7": "Rebalance when market prices move >3 cents or new information arrives"
+    },
+
+    "correlation_categories": {
+      "uncorrelated_pairs": [
+        "US election outcome vs Premier League match result",
+        "Bitcoin price direction vs weather event",
+        "Fed rate decision vs Oscar winner",
+        "Earthquake occurrence vs Senate confirmation"
+      ],
+      "correlated_pairs": [
+        "Trump wins presidency vs Republican wins Senate (rho ~ 0.7)",
+        "BTC above $100k vs ETH above $5k (rho ~ 0.6)",
+        "Fed cuts rate vs S&P 500 up (rho ~ 0.4)",
+        "Any candidate wins primary vs same candidate wins general (rho ~ 0.3-0.8)"
+      ],
+      "handling_correlation": "Use correlation-adjusted Kelly: f_adjusted = Sigma^{-1} * mu. High correlation means REDUCE position in one of the pair."
+    },
+
+    "data_requirements": [
+      "Market prices across Polymarket, Kalshi, PredictIt, Metaculus, sportsbooks",
+      "Historical resolution data for calibration (did 70% markets resolve YES 70% of the time?)",
+      "Correlation estimates between markets (use historical co-movement or structural reasoning)",
+      "Fee schedules per platform (affects net edge calculation)",
+      "Your probability model output for each market"
+    ],
+
+    "realistic_edge_estimate": {
+      "per_bet_edge": "2-8 cents on well-researched markets (after fees)",
+      "number_of_simultaneous_positions": "20-80 across categories",
+      "annual_growth_rate": "15-40% with quarter-Kelly on diversified portfolio",
+      "sharpe_ratio": "1.5-3.0 (excellent by hedge fund standards)",
+      "max_drawdown": "10-20% with quarter-Kelly diversified",
+      "comparison": "Single-market Kelly: Sharpe ~0.5, drawdown ~50%. Diversification is the free lunch."
+    },
+
+    "math_as_moat": "Most Polymarket participants bet their 'gut' on 1-3 markets. A systematic portfolio of 50+ positions with proper Kelly sizing and correlation adjustment is a structural advantage that compounds. The math of log-wealth maximization is well-established but rarely implemented correctly in prediction markets.",
+
+    "starting_point": {
+      "week_1_2": "Build probability estimation model for one domain (e.g., politics). Compare your p-hat to market prices. Track calibration.",
+      "week_3_4": "Implement single-asset Kelly sizing. Paper trade 20+ markets simultaneously.",
+      "week_5_8": "Add correlation estimation. Implement multi-asset Kelly optimization. Deploy with $2k-$5k quarter-Kelly.",
+      "ongoing": "Expand to new domains as you build calibrated models. Target 50+ simultaneous positions within 3 months."
+    }
+  },
+
+  "strategy_2_bayesian_updating_for_live_events": {
+    "name": "Real-Time Bayesian Probability Updating",
+    "core_insight": "During live events (elections, sports, earnings), new information arrives continuously. The trader who updates their probability model fastest captures edge from the slow-updating market.",
+
+    "mathematical_framework": {
+      "bayes_theorem": {
+        "formula": "P(H|D) = P(D|H) * P(H) / P(D)",
+        "where": {
+          "P(H|D)": "Posterior probability of hypothesis given new data",
+          "P(D|H)": "Likelihood of observing this data if hypothesis is true",
+          "P(H)": "Prior probability (your model before new data)",
+          "P(D)": "Marginal likelihood (normalizing constant)"
+        }
+      },
+
+      "sequential_bayesian_updating": {
+        "description": "As data points arrive one by one, update posterior sequentially",
+        "formula": "posterior_t = likelihood(data_t) * posterior_{t-1} / normalizer",
+        "conjugate_priors": {
+          "binary_outcomes": "Beta-Binomial: Beta(alpha + successes, beta + failures)",
+          "count_data": "Gamma-Poisson: Gamma(alpha + sum(x_i), beta + n)",
+          "continuous": "Normal-Normal: mu_posterior = (mu_prior/sigma_prior^2 + sum(x_i)/sigma_data^2) / (1/sigma_prior^2 + n/sigma_data^2)"
+        },
+        "advantage": "Conjugate priors allow O(1) updates — no MCMC needed in real-time"
+      },
+
+      "election_night_model": {
+        "setup": "Candidate A vs B. Market at 60/40. County results arriving.",
+        "prior": "P(A wins) = 0.60 (from polls/models)",
+        "each_county_result": {
+          "data": "County X reports: A got 55%, expected was 52%",
+          "swing_calculation": "swing = actual_margin - expected_margin = +3%",
+          "state_update": "Adjust state-level estimate: state_margin += county_weight * swing",
+          "national_update": "Bayesian update on national model using state correlation structure"
+        },
+        "key_model": "Hierarchical Bayesian model with state-level and national-level parameters",
+        "formula": "P(A wins | counties_1..k) proportional to product_{i=1}^{k} P(county_i_result | A_wins_with_margin_m) * prior(m)",
+        "speed_advantage": "Market takes 2-10 minutes to incorporate county-level results. Your model updates in milliseconds."
+      },
+
+      "sports_live_model": {
+        "setup": "NBA game, your team down 5 at halftime. Market at 35% win probability.",
+        "win_probability_model": {
+          "features": ["score_differential", "time_remaining", "pace", "team_strength_ratings", "home_court", "fatigue_model", "foul_trouble"],
+          "formula": "P(win | state) = logistic(beta_0 + beta_1*margin + beta_2*time + beta_3*pace + ...)",
+          "training_data": "10+ years of play-by-play data with known outcomes",
+          "real_time_update": "Every possession changes the state vector. Re-evaluate P(win) instantly."
+        },
+        "edge_mechanism": "If your model says 42% but market says 35%, buy at 35 cents. Market will catch up as more people watch."
+      },
+
+      "particle_filter_approach": {
+        "description": "For complex state spaces where conjugate priors don't exist",
+        "algorithm": [
+          "1. Initialize N particles (e.g., 10000 possible election outcomes)",
+          "2. As data arrives, reweight particles by likelihood",
+          "3. Resample particles proportional to weights",
+          "4. Estimate probability as fraction of particles where hypothesis is true"
+        ],
+        "advantage": "Can model any probability distribution, not just conjugate families",
+        "implementation": "NumPy vectorized operations. 10000 particles updates in <10ms."
+      }
+    },
+
+    "application_domains": {
+      "elections": {
+        "data_source": "County-level results via AP Election API, state SOS websites",
+        "update_frequency": "Every batch of county results (every 1-30 minutes on election night)",
+        "edge_window": "2-10 minutes per update (market is slow to process county-level implications)",
+        "model_complexity": "High — need demographic models, historical swing patterns, correlation structure between states",
+        "annual_opportunities": "5-20 major elections globally"
+      },
+      "sports": {
+        "data_source": "Live play-by-play APIs (ESPN, Sportradar, official league feeds)",
+        "update_frequency": "Every play/possession (every 20-60 seconds)",
+        "edge_window": "30 seconds to 2 minutes per significant event",
+        "model_complexity": "Medium — well-studied win probability models exist",
+        "annual_opportunities": "Thousands of games across NBA, NFL, MLB, soccer"
+      },
+      "crypto_price": {
+        "data_source": "Exchange WebSocket feeds (Binance, Coinbase)",
+        "update_frequency": "Continuous (every tick)",
+        "edge_window": "Seconds — very competitive",
+        "model_complexity": "Low model complexity but high speed requirement",
+        "annual_opportunities": "Continuous, but edge is speed-dependent (less math moat)"
+      },
+      "economic_data": {
+        "data_source": "BLS, Fed, Treasury releases",
+        "update_frequency": "Scheduled releases (CPI, NFP, FOMC)",
+        "edge_window": "Minutes to hours as market digests implications",
+        "model_complexity": "High — macro models, leading indicators, nowcasting",
+        "annual_opportunities": "~50 major economic releases per year"
+      }
+    },
+
+    "data_requirements": [
+      "Real-time event data feeds (AP, ESPN, exchange WebSockets)",
+      "Historical event data for model training and backtesting",
+      "Polymarket/Kalshi WebSocket for real-time market prices",
+      "Pre-built probability models calibrated on historical data",
+      "Low-latency execution pipeline (order within 1 second of signal)"
+    ],
+
+    "realistic_edge_estimate": {
+      "elections": "5-15 cents edge per update cycle, 5-20 trades per election night, $500-$5000 profit per major election",
+      "sports": "2-5 cents edge per significant play, 10-50 trades per game, $50-$500 per game with proper sizing",
+      "crypto": "0.5-2 cents edge (highly competed), need speed advantage, less math moat",
+      "economic": "3-10 cents edge around data releases, 5-15 trades per release, $200-$2000 per event"
+    },
+
+    "math_as_moat": "Building a calibrated Bayesian model that correctly weights incoming data is genuinely hard. Most market participants react to headlines, not to the quantitative signal in county-level results. Your advantage is the likelihood function — knowing how much a +3% swing in Maricopa County changes the probability of an Arizona win requires demographic modeling that casual bettors don't do.",
+
+    "starting_point": {
+      "week_1_2": "Build a simple election model: prior from polls, update with county results. Backtest on 2024 election data.",
+      "week_3_4": "Build a sports win probability model: logistic regression on play-by-play data. Backtest on last 3 seasons.",
+      "week_5_8": "Connect models to live data feeds and Polymarket API. Paper trade during live events.",
+      "week_9_12": "Deploy with real capital on next major event. Start small, measure calibration."
+    }
+  },
+
+  "strategy_3_market_making_with_optimal_quoting": {
+    "name": "Avellaneda-Stoikov Optimal Market Making",
+    "core_insight": "Market making is the only strategy on Polymarket with 0% fees (maker) plus rebates. The math of optimal quoting is well-studied and directly applicable.",
+
+    "mathematical_framework": {
+      "avellaneda_stoikov_model": {
+        "paper": "Avellaneda & Stoikov (2008) — High-frequency trading in a limit order book",
+        "core_idea": "Optimal bid/ask quotes depend on inventory risk, volatility, and time horizon",
+        "reservation_price": {
+          "formula": "r(s, q, t) = s - q * gamma * sigma^2 * (T - t)",
+          "where": {
+            "s": "Current mid-price (fair value of the contract)",
+            "q": "Current inventory (positive = long, negative = short)",
+            "gamma": "Risk aversion parameter",
+            "sigma": "Volatility of the underlying",
+            "T": "Terminal time (contract expiry)",
+            "t": "Current time"
+          },
+          "interpretation": "When you're long (q > 0), your reservation price is BELOW mid — you're willing to sell cheaper to reduce inventory risk. When short, above mid."
+        },
+        "optimal_spread": {
+          "formula": "delta(t) = gamma * sigma^2 * (T - t) + (2/gamma) * ln(1 + gamma/kappa)",
+          "where": {
+            "delta": "Half-spread (distance from reservation price to quote)",
+            "kappa": "Order arrival rate parameter (from Poisson process)",
+            "gamma": "Risk aversion",
+            "sigma": "Volatility"
+          },
+          "interpretation": "Spread widens with volatility (more risk) and narrows with order flow (more opportunities)"
+        },
+        "optimal_quotes": {
+          "bid": "r(s,q,t) - delta(t)",
+          "ask": "r(s,q,t) + delta(t)",
+          "net_effect": "Quotes are centered on reservation price (not mid-price), skewed by inventory"
+        }
+      },
+
+      "prediction_market_adaptations": {
+        "bounded_prices": "Prediction market prices are bounded [0, 1]. Standard A-S assumes unbounded. Need to clip quotes and adjust.",
+        "binary_settlement": "At expiry, price jumps to 0 or 1. Inventory risk is catastrophic near expiry. Widen spreads dramatically as T approaches.",
+        "discrete_ticks": "Polymarket tick = $0.01. Continuous A-S formulas must be discretized.",
+        "unified_book": "Quoting YES bid at p is equivalent to quoting NO ask at (1-p). Only need to manage one side.",
+        "adapted_reservation": "r_adapted = clip(s - q * gamma * sigma^2 * (T-t), 0.01, 0.99)"
+      },
+
+      "inventory_management": {
+        "target": "Inventory q should oscillate around zero",
+        "skew_method": "When long, lower bid (less eager to buy) and lower ask (more eager to sell). Asymmetric quoting.",
+        "hard_limits": "If |q| > max_inventory, stop quoting on the accumulating side",
+        "hedging": "For crypto-linked markets, hedge on Binance/dYdX if inventory exceeds threshold"
+      },
+
+      "fair_value_estimation": {
+        "for_crypto_markets": "Fair value = P(BTC > strike | current_price, time_to_expiry, volatility). Use Black-Scholes digital option formula: N((ln(S/K) + (r - sigma^2/2)*tau) / (sigma*sqrt(tau)))",
+        "for_event_markets": "Fair value = your Bayesian model output. If no model, use exponentially weighted moving average of recent trades.",
+        "for_sports": "Fair value = your win probability model output",
+        "critical": "Your fair value estimate IS your edge. If it's wrong, you lose on adverse selection."
+      },
+
+      "adverse_selection_model": {
+        "problem": "Informed traders pick off your stale quotes. This is the #1 risk in market making.",
+        "glosten_milgrom": "Spread must cover expected loss to informed traders: spread >= 2 * prob_informed * E[information_value]",
+        "detection": "Track fill rate asymmetry. If your bids fill 70% of the time but asks only 30%, informed sellers are picking you off on the bid side.",
+        "response": "Widen spread, bias quotes away from informed flow, or stop quoting temporarily"
+      }
+    },
+
+    "where_to_apply": {
+      "polymarket_standard_markets": {
+        "fee": "0% maker + rebates",
+        "spreads": "Often 3-10 cents in medium-liquidity markets",
+        "opportunity": "HIGH — most participants are not systematic market makers",
+        "capital_needed": "$5,000-$20,000",
+        "expected_profit": "$50-$300/day with well-tuned model"
+      },
+      "polymarket_sports": {
+        "fee": "0% maker + 25% of taker fee rebate",
+        "spreads": "2-6 cents in popular games, wider in niche",
+        "opportunity": "MEDIUM — more competition from sports betting quants",
+        "capital_needed": "$10,000-$50,000",
+        "expected_profit": "$100-$500/day during active sports seasons"
+      },
+      "kalshi": {
+        "fee": "0% maker + 0.2-0.3% rebate",
+        "spreads": "Similar to Polymarket",
+        "opportunity": "MEDIUM — growing platform, less bot competition currently",
+        "capital_needed": "$5,000-$20,000"
+      }
+    },
+
+    "data_requirements": [
+      "Real-time order book data (WebSocket from Polymarket/Kalshi)",
+      "External fair value reference (exchange prices for crypto, models for events)",
+      "Historical tick data for volatility estimation and model calibration",
+      "Fill data for adverse selection monitoring",
+      "Inventory tracking system"
+    ],
+
+    "realistic_edge_estimate": {
+      "gross_spread_capture": "1-3 cents per round trip",
+      "adverse_selection_cost": "0.5-1.5 cents per round trip",
+      "net_edge": "0.5-2 cents per round trip",
+      "daily_volume": "50-200 round trips",
+      "daily_pnl": "$25-$400",
+      "sharpe_ratio": "2-5 (market making has high Sharpe when working)",
+      "risk": "Tail events (sudden price jumps) cause inventory losses that can wipe weeks of profits"
+    },
+
+    "math_as_moat": "Avellaneda-Stoikov is published but implementing it correctly on prediction markets (bounded prices, binary settlement, unified book) requires genuine mathematical skill. The reservation price formula looks simple but calibrating gamma, sigma, and kappa to prediction market microstructure is non-trivial. Most competitors use naive fixed-spread quoting.",
+
+    "starting_point": {
+      "week_1_2": "Implement basic A-S model in Python. Simulate on historical Polymarket order book data.",
+      "week_3_4": "Add inventory management and adverse selection detection. Backtest.",
+      "week_5_8": "Deploy on 2-3 medium-liquidity political markets (stable, less adverse selection than crypto). Start with $2,000.",
+      "ongoing": "Expand to sports during season. Tune parameters continuously. Add cross-market hedging."
+    }
+  },
+
+  "strategy_4_mean_reversion_vs_momentum_signals": {
+    "name": "Statistical Signal Detection in Prediction Markets",
+    "core_insight": "Prediction market prices sometimes overreact (mean-revert) and sometimes underreact (momentum). Detecting which regime you're in is a pure math problem with well-known statistical tools.",
+
+    "mathematical_framework": {
+      "mean_reversion_detection": {
+        "ornstein_uhlenbeck_process": {
+          "sde": "dX_t = theta * (mu - X_t) * dt + sigma * dW_t",
+          "where": {
+            "theta": "Mean reversion speed (higher = faster reversion)",
+            "mu": "Long-run mean (equilibrium probability)",
+            "sigma": "Volatility",
+            "X_t": "Current price/probability"
+          },
+          "estimation": "Fit via MLE on price time series: theta_hat = -log(rho)/dt where rho is AR(1) coefficient",
+          "half_life": "t_half = ln(2) / theta. If half-life < your holding period, mean reversion is tradeable."
+        },
+        "augmented_dickey_fuller_test": {
+          "purpose": "Test if price series is stationary (mean-reverting) vs unit root (random walk)",
+          "formula": "delta_p_t = alpha + beta * p_{t-1} + sum(gamma_i * delta_p_{t-i}) + epsilon_t",
+          "test": "H0: beta = 0 (unit root, no mean reversion). Reject if t-statistic < critical value.",
+          "implementation": "statsmodels.tsa.stattools.adfuller(prices)",
+          "interpretation": "p-value < 0.05 means strong evidence of mean reversion"
+        },
+        "hurst_exponent": {
+          "formula": "E[R(n)/S(n)] = C * n^H",
+          "where": {
+            "H < 0.5": "Mean-reverting (anti-persistent)",
+            "H = 0.5": "Random walk (no edge)",
+            "H > 0.5": "Trending (persistent)"
+          },
+          "estimation": "Rescaled range analysis or DFA (detrended fluctuation analysis)",
+          "implementation": "hurst library in Python, or manual R/S calculation",
+          "prediction_market_typical": "H ~ 0.45-0.55 for most markets. Significantly below 0.5 in some political markets during quiet periods."
+        },
+        "variance_ratio_test": {
+          "formula": "VR(k) = Var(r_t(k)) / (k * Var(r_t(1)))",
+          "where": {
+            "VR < 1": "Mean reversion (short-term returns are negatively autocorrelated)",
+            "VR = 1": "Random walk",
+            "VR > 1": "Momentum (short-term returns are positively autocorrelated)"
+          },
+          "implementation": "arch.unitroot.VarianceRatio in Python",
+          "use": "Test at multiple horizons k = [2, 5, 10, 20] to find the mean-reversion timescale"
+        }
+      },
+
+      "momentum_detection": {
+        "autocorrelation_analysis": {
+          "formula": "rho(k) = Cov(r_t, r_{t-k}) / Var(r_t)",
+          "positive_rho": "Momentum — past returns predict future returns in same direction",
+          "negative_rho": "Mean reversion — past returns predict reversal",
+          "significance_test": "Ljung-Box test: Q = n(n+2) * sum(rho_k^2 / (n-k)). Under H0 (no autocorrelation), Q ~ chi^2(K).",
+          "implementation": "statsmodels.stats.diagnostic.acorr_ljungbox"
+        },
+        "regime_detection": {
+          "hidden_markov_model": {
+            "description": "Two-state HMM: State 1 = mean-reverting, State 2 = trending",
+            "formula": "P(S_t | observations) via forward-backward algorithm",
+            "implementation": "hmmlearn.hmm.GaussianHMM(n_components=2)",
+            "use": "When model says P(mean_reverting) > 0.7, use mean-reversion strategy. Otherwise, use momentum."
+          },
+          "markov_switching_regression": {
+            "formula": "r_t = mu_{S_t} + phi_{S_t} * r_{t-1} + sigma_{S_t} * epsilon_t, where S_t in {0, 1}",
+            "phi_interpretation": "phi < 0 in regime 0 (mean reversion), phi > 0 in regime 1 (momentum)",
+            "implementation": "statsmodels.tsa.regime_switching.markov_regression.MarkovRegression"
+          }
+        }
+      },
+
+      "when_each_occurs_in_prediction_markets": {
+        "mean_reversion_conditions": [
+          "Long time to event resolution (weeks/months) — price anchored to fundamentals",
+          "Low news flow — overreaction to noise gets corrected",
+          "Market near 50% — maximum uncertainty, prices oscillate",
+          "After sudden spike from viral social media post (overreaction)",
+          "Multi-outcome markets where prices must sum to 1 (structural constraint)"
+        ],
+        "momentum_conditions": [
+          "Close to event resolution — new information genuinely shifts probability",
+          "Breaking news cascade — each headline confirms direction",
+          "Thin order books — price impact creates feedback loop",
+          "Election primary results — each result shifts posterior meaningfully",
+          "Market price crossing psychological thresholds (30%, 50%, 70%)"
+        ]
+      },
+
+      "trading_signals": {
+        "mean_reversion_signal": {
+          "z_score": "z = (price - moving_average) / rolling_std",
+          "entry": "Buy when z < -2.0, Sell when z > +2.0",
+          "exit": "Close when |z| < 0.5",
+          "lookback": "Use Hurst exponent to determine optimal lookback window"
+        },
+        "momentum_signal": {
+          "rate_of_change": "ROC = (price_t - price_{t-k}) / price_{t-k}",
+          "breakout": "Buy when price breaks above Bollinger Band upper and volume confirms",
+          "trailing_stop": "Exit when price reverses by 1.5 * ATR"
+        },
+        "combined_signal": {
+          "regime_filter": "Use HMM to determine current regime",
+          "action": "Apply mean-reversion strategy in regime 0, momentum strategy in regime 1",
+          "confidence": "Weight signal by regime probability. If P(MR) = 0.6, use 60% mean-reversion sizing."
+        }
+      }
+    },
+
+    "data_requirements": [
+      "Historical price series for prediction markets (minute-level or better)",
+      "Trade volume data (for regime classification)",
+      "Event calendars (to anticipate regime switches)",
+      "News flow data (to detect information arrival)",
+      "At least 500 price observations per market for reliable statistical tests"
+    ],
+
+    "realistic_edge_estimate": {
+      "mean_reversion_edge": "1-3 cents per round trip in quiet markets",
+      "momentum_edge": "3-10 cents per trend in information-driven markets",
+      "challenge": "Regime detection accuracy ~60-70%. Wrong regime = losing trades.",
+      "net_annual_return": "10-25% on capital deployed, Sharpe 1.0-2.0",
+      "key_risk": "Regime switches are the killer. Mean-reversion strategy during a genuine trend is catastrophic."
+    },
+
+    "math_as_moat": "Running an ADF test or computing a Hurst exponent is easy. The edge is in correctly specifying the regime model, choosing the right lookback windows, and combining multiple statistical tests into a coherent signal. This requires genuine time series analysis expertise that most Polymarket participants lack entirely.",
+
+    "starting_point": {
+      "week_1_2": "Download historical Polymarket data via Gamma API. Run ADF, Hurst, and VR tests on 50+ markets. Catalog which markets mean-revert.",
+      "week_3_4": "Build HMM regime detector. Backtest mean-reversion and momentum strategies separately.",
+      "week_5_8": "Combine into regime-switching strategy. Paper trade on live markets.",
+      "week_9_12": "Deploy with real capital on markets with strongest statistical evidence."
+    }
+  },
+
+  "strategy_5_implied_probability_extraction_and_cross_market_arbitrage": {
+    "name": "Cross-Market Implied Probability Disaggregation",
+    "core_insight": "Different markets (sportsbooks, prediction markets, options) express the same event probability differently. Converting everything to a common probability space reveals disagreements that are mathematical arbitrage.",
+
+    "mathematical_framework": {
+      "implied_probability_from_odds": {
+        "decimal_odds": "p_implied = 1 / decimal_odds",
+        "american_odds_positive": "p_implied = 100 / (american_odds + 100)",
+        "american_odds_negative": "p_implied = |american_odds| / (|american_odds| + 100)",
+        "prediction_market": "p_implied = share_price (direct)",
+        "option_price": "p_implied = delta of binary option = N(d2) for digital call under Black-Scholes"
+      },
+
+      "removing_the_vig_overround": {
+        "problem": "Sportsbooks set odds that sum to >100% (the 'vig'). Must remove to get true implied probabilities.",
+        "basic_method": "p_true_i = p_raw_i / sum(p_raw_j)",
+        "shin_method": {
+          "description": "Better vig removal that accounts for informed trading",
+          "formula": "p_true_i = (sqrt(z^2 + 4*(1-z)*p_raw_i^2/n) - z) / (2*(1-z))",
+          "where_z": "z = overround - 1 = sum(p_raw) - 1",
+          "advantage": "Adjusts for the fact that vig is higher on less likely outcomes (where informed bettors concentrate)"
+        },
+        "power_method": {
+          "description": "Joseph Buchdahl's method: find k such that sum(p_raw_i^k) = 1",
+          "formula": "Solve: sum_i (p_raw_i^k) = 1 for k. Then p_true_i = p_raw_i^k.",
+          "implementation": "scipy.optimize.brentq to find k"
+        }
+      },
+
+      "cross_market_comparison": {
+        "step_1": "Extract implied probabilities from all sources: Polymarket (direct), Kalshi (direct), sportsbooks (after vig removal), options markets (delta/binary pricing)",
+        "step_2": "Compute consensus probability: p_consensus = weighted_mean(p_i, w_i) where weights are proportional to market liquidity",
+        "step_3": "Compute disagreement: disagreement_i = p_i - p_consensus",
+        "step_4": "If |disagreement_i| > threshold (accounting for fees on both sides): trade",
+        "step_5": "Buy on the cheap market, sell on the expensive market (if both allow two-way trading)"
+      },
+
+      "negative_risk_arbitrage": {
+        "description": "In multi-outcome markets, sometimes you can buy shares across all outcomes for less than the guaranteed payout",
+        "condition": "sum(price_i) < 1.00 for mutually exclusive, exhaustive outcomes",
+        "profit": "$1.00 - sum(price_i) - total_fees",
+        "example": "3-candidate race: A=$0.45, B=$0.35, C=$0.18. Sum=$0.98. Buy all three, guaranteed $1.00 payout. Profit = $0.02 - fees.",
+        "polymarket_specifics": "Polymarket uses a 'negative risk' framework where buying all outcomes is efficient. Check docs.polymarket.com/advanced/neg-risk"
+      },
+
+      "options_implied_probabilities": {
+        "risk_neutral_density": {
+          "breeden_litzenberger": "f(K) = e^{rT} * d^2C/dK^2 evaluated at strike K",
+          "interpretation": "The risk-neutral probability density of the underlying at expiry",
+          "practical": "Approximate with butterfly spread: f(K) ~ e^{rT} * (C(K-dK) - 2*C(K) + C(K+dK)) / dK^2"
+        },
+        "binary_event_from_options": {
+          "example": "Fed rate cut probability from Fed Funds futures",
+          "formula": "P(cut) = (forward_rate - cut_rate) / (no_cut_rate - cut_rate)",
+          "cmE_tool": "CME FedWatch tool does this. You can replicate and extend.",
+          "cross_reference": "Compare with Polymarket 'Fed cuts in March' market. If they disagree by >3%, trade both."
+        }
+      }
+    },
+
+    "arbitrage_types": {
+      "same_event_cross_platform": {
+        "description": "Same event priced differently on Polymarket vs Kalshi vs sportsbook",
+        "challenge": "Capital locked on multiple platforms, settlement timing differs",
+        "edge": "1-5 cents when found, but rare and transient"
+      },
+      "related_event_statistical_arbitrage": {
+        "description": "Events that are statistically linked but priced inconsistently",
+        "example": "P(Trump wins) on Polymarket vs P(Republican wins) implies P(Trump is nominee). If this implied probability differs from the P(Trump is nominee) market, trade the spread.",
+        "formula": "P(R_wins) = P(R_wins | T_nom) * P(T_nom) + P(R_wins | not_T_nom) * P(not_T_nom). Three markets, one equation. If it doesn't balance, arbitrage.",
+        "edge": "2-8 cents, more durable because it requires mathematical reasoning to detect"
+      },
+      "structural_mispricing": {
+        "description": "Multi-outcome markets where prices don't sum correctly",
+        "source": "Individual outcome markets priced by different traders who don't coordinate",
+        "edge": "1-3 cents per occurrence, but can be systematic"
+      }
+    },
+
+    "data_requirements": [
+      "Odds from multiple sportsbooks (via Odds API or similar aggregator)",
+      "Polymarket and Kalshi prices (via their APIs)",
+      "Options chain data (via CBOE, exchange APIs)",
+      "Fed funds futures prices (via CME)",
+      "Real-time synchronization across sources (timestamp alignment critical)"
+    ],
+
+    "realistic_edge_estimate": {
+      "same_event_arbitrage": "1-3 cents, very competitive, low frequency",
+      "related_event_stat_arb": "3-8 cents, medium frequency, requires mathematical sophistication",
+      "structural_mispricing": "1-5 cents, regular occurrence in new/niche markets",
+      "annual_return": "10-20% on deployed capital",
+      "sharpe_ratio": "2-4 (true arbitrage has very high Sharpe)"
+    },
+
+    "math_as_moat": "The Shin method for vig removal, Breeden-Litzenberger for option-implied probabilities, and Bayesian network consistency checking across related markets — these are mathematical techniques that provide a genuine edge. Most sportsbook bettors don't de-vig correctly. Most Polymarket traders don't cross-reference options-implied probabilities. Your math fluency IS the edge.",
+
+    "starting_point": {
+      "week_1_2": "Build vig removal pipeline for 3+ sportsbooks. Compare implied probabilities to Polymarket for same events.",
+      "week_3_4": "Build consistency checker for related Polymarket markets (P(A) + P(not A) = 1, conditional probability chains).",
+      "week_5_8": "Add options-implied probability extraction. Cross-reference with prediction markets.",
+      "week_9_12": "Deploy systematic scanner that alerts when cross-market disagreement exceeds fee threshold."
+    }
+  },
+
+  "strategy_6_volatility_arbitrage": {
+    "name": "Volatility Surface Modeling and Trading",
+    "core_insight": "If you can model the volatility of an underlying asset more accurately than the options/perps market implies, you can systematically buy cheap vol and sell expensive vol. The math is well-established (stochastic volatility models) but implementation is the moat.",
+
+    "mathematical_framework": {
+      "implied_vs_realized_volatility": {
+        "implied_volatility": "The sigma that makes Black-Scholes price match market price: C_market = BS(S, K, T, r, sigma_implied)",
+        "realized_volatility": "The actual standard deviation of log returns over the period: sigma_realized = sqrt(252 * Var(ln(S_t/S_{t-1})))",
+        "variance_risk_premium": "VRP = sigma_implied^2 - E[sigma_realized^2]. Historically positive (implied > realized ~80% of the time).",
+        "trade": "If sigma_implied >> your forecast of sigma_realized: sell options (collect premium). If sigma_implied << your forecast: buy options."
+      },
+
+      "volatility_forecasting_models": {
+        "garch_1_1": {
+          "formula": "sigma_t^2 = omega + alpha * epsilon_{t-1}^2 + beta * sigma_{t-1}^2",
+          "where": {
+            "omega": "Long-run variance weight",
+            "alpha": "Reaction to recent shocks (typically 0.05-0.15)",
+            "beta": "Persistence of volatility (typically 0.80-0.95)",
+            "alpha_plus_beta": "< 1 for stationarity. Closer to 1 = more persistent."
+          },
+          "implementation": "arch library in Python: arch_model(returns, vol='Garch', p=1, q=1)",
+          "forecast": "sigma_{t+h}^2 = omega/(1-alpha-beta) + (alpha+beta)^h * (sigma_t^2 - omega/(1-alpha-beta))"
+        },
+        "egarch": {
+          "formula": "ln(sigma_t^2) = omega + alpha * (|z_{t-1}| - E|z|) + gamma * z_{t-1} + beta * ln(sigma_{t-1}^2)",
+          "advantage": "Captures leverage effect (negative returns increase vol more than positive returns)",
+          "implementation": "arch_model(returns, vol='EGARCH', p=1, o=1, q=1)"
+        },
+        "heston_stochastic_volatility": {
+          "sde_price": "dS = mu*S*dt + sqrt(V)*S*dW_1",
+          "sde_vol": "dV = kappa*(theta - V)*dt + xi*sqrt(V)*dW_2",
+          "correlation": "corr(dW_1, dW_2) = rho (typically -0.7 for equities)",
+          "parameters": {
+            "kappa": "Speed of vol mean reversion",
+            "theta": "Long-run variance level",
+            "xi": "Vol of vol",
+            "rho": "Correlation between price and vol changes"
+          },
+          "calibration": "Minimize sum of (model_price - market_price)^2 across strikes/expiries",
+          "implementation": "QuantLib or custom implementation via characteristic function"
+        },
+        "rough_volatility": {
+          "model": "Rough Bergomi: dS = sqrt(V_t)*S*dW, V_t = xi_0(t)*exp(eta*W_t^H - eta^2*t^{2H}/2)",
+          "where_H": "Hurst exponent H ~ 0.1 (much less than 0.5 of standard Brownian motion)",
+          "implication": "Volatility has rougher paths than previously assumed. Better fits volatility surface.",
+          "advantage": "Explains the short-dated smile (steep skew for short expiries) that GARCH and Heston miss",
+          "state_of_art": "This is the current frontier in vol modeling. Implementing it correctly is a significant math moat."
+        }
+      },
+
+      "volatility_surface_trading": {
+        "the_surface": "IV as a function of (strike, expiry). Usually displayed as IV(delta, tenor).",
+        "skew_trade": "If you believe skew is too steep (puts overpriced relative to calls), sell puts and buy calls at same expiry. Delta-neutral.",
+        "term_structure_trade": "If short-dated vol is too high relative to long-dated, sell short-dated options and buy long-dated. Vega-neutral.",
+        "butterfly": "If vol smile is too curved (wings overpriced), sell OTM options and buy ATM. Captures kurtosis mispricing."
+      },
+
+      "prediction_market_application": {
+        "binary_option_vega": {
+          "formula": "Vega_binary = phi(d2) * sqrt(T) / (S * sigma) where phi is standard normal PDF",
+          "interpretation": "How much the prediction market price changes when implied vol changes",
+          "trade": "If realized vol of the underlying is lower than what the prediction market implies, the market is overpricing uncertainty. Sell the expensive side."
+        },
+        "crypto_prediction_markets": {
+          "example": "Polymarket '5-min BTC up/down' is essentially a binary option. Its price embeds an implied volatility.",
+          "extraction": "From price p and time to expiry T: sigma_implied = inverse_N(p) * sqrt(T) / d2 (approximately)",
+          "trade": "Compare to your GARCH forecast of 5-min BTC vol. If market implies higher vol than your forecast, sell (collect premium). If lower, buy."
+        }
+      }
+    },
+
+    "data_requirements": [
+      "Historical price data for underlying (tick-level for crypto, daily for macro)",
+      "Options chain data with bid/ask for all strikes/expiries",
+      "Prediction market prices for vol-sensitive contracts",
+      "High-frequency returns data for GARCH/realized vol estimation",
+      "At least 2 years of data for model calibration, 5+ years preferred"
+    ],
+
+    "realistic_edge_estimate": {
+      "variance_risk_premium_harvest": "Sells vol, earns ~2-5% per month on notional, but tail risk of large losses",
+      "vol_surface_mispricing": "2-8% annualized on relative value trades",
+      "prediction_market_vol_edge": "1-3 cents per 5-min contract if your vol forecast is superior",
+      "sharpe_ratio": "0.5-1.5 for variance premium, 1.0-2.5 for relative value",
+      "key_risk": "Vol selling strategies have negative skewness. You win small amounts often and lose large amounts rarely. March 2020 (COVID) and Feb 2018 (Volmageddon) destroyed many vol sellers."
+    },
+
+    "math_as_moat": "GARCH is table stakes. The real moat is rough volatility models, proper Heston calibration, and understanding how the vol surface should behave in prediction markets (bounded at 0 and 1). Most crypto traders use simplistic vol measures. If you can estimate the realized vol of BTC over the next 5 minutes better than the Polymarket price implies, you have a mathematical edge that doesn't depend on speed.",
+
+    "starting_point": {
+      "week_1_4": "Implement GARCH(1,1) and EGARCH on BTC 5-min returns. Compare forecasted vol to Polymarket implied vol.",
+      "week_5_8": "Implement Heston calibration on crypto options (Deribit). Cross-reference with prediction market prices.",
+      "week_9_12": "Build vol trading strategy: when your vol forecast < implied vol, sell the expensive contract. Size via Kelly on the vol edge.",
+      "advanced": "Implement rough Bergomi for short-dated smile fitting. This is genuine cutting-edge quant research."
+    }
+  },
+
+  "strategy_7_multi_market_correlation_trading": {
+    "name": "Cross-Asset Correlation Arbitrage",
+    "core_insight": "When event A on Polymarket is correlated with asset B on Binance, their prices should move together. When the relationship breaks, trade the divergence. This is statistical arbitrage applied across market types.",
+
+    "mathematical_framework": {
+      "cointegration": {
+        "definition": "Two non-stationary series X_t and Y_t are cointegrated if there exists beta such that X_t - beta * Y_t is stationary",
+        "engle_granger_test": {
+          "step_1": "Regress: Y_t = alpha + beta * X_t + epsilon_t",
+          "step_2": "Test residuals epsilon_t for stationarity (ADF test)",
+          "if_stationary": "Series are cointegrated. Deviations from the relationship are temporary and mean-revert.",
+          "implementation": "statsmodels.tsa.stattools.coint(y, x)"
+        },
+        "johansen_test": {
+          "description": "For multiple series simultaneously. Finds number of cointegrating relationships.",
+          "implementation": "statsmodels.tsa.vector_ar.vecm.coint_johansen"
+        },
+        "application": "If Polymarket 'BTC above $100k by June' is cointegrated with BTC spot price, deviations from the relationship are tradeable."
+      },
+
+      "pairs_trading_framework": {
+        "spread": "z_t = Y_t - beta * X_t - alpha",
+        "z_score": "z_score_t = (z_t - mean(z)) / std(z)",
+        "entry": "Open position when |z_score| > 2.0",
+        "exit": "Close when |z_score| < 0.5",
+        "position": {
+          "z_score_positive": "Short Y (Polymarket YES), Long X (e.g., short BTC if beta > 0)",
+          "z_score_negative": "Long Y (Polymarket YES), Short X"
+        },
+        "hedge_ratio": "beta from cointegration regression. For every $1 of Polymarket position, hold $beta of the hedge."
+      },
+
+      "kalman_filter_for_dynamic_hedge_ratio": {
+        "why": "The relationship between prediction market and underlying changes over time. Static beta is wrong.",
+        "state_equation": "beta_t = beta_{t-1} + w_t (random walk for hedge ratio)",
+        "observation_equation": "Y_t = alpha_t + beta_t * X_t + v_t",
+        "kalman_update": "Standard Kalman filter recursion. Outputs time-varying beta_t and alpha_t.",
+        "implementation": "pykalman.KalmanFilter or manual implementation",
+        "advantage": "Adapts hedge ratio as the relationship evolves. Critical for prediction markets where the relationship strengthens as event approaches."
+      },
+
+      "correlation_pairs": {
+        "crypto_pairs": [
+          {"polymarket": "BTC above $X by date Y", "hedge": "BTC spot or perpetual on Binance/dYdX", "mechanism": "Direct price link", "expected_beta": "0.005-0.02 per $1000 BTC move (varies with strike distance and time)"},
+          {"polymarket": "ETH above $X by date Y", "hedge": "ETH spot or perpetual", "mechanism": "Direct price link", "expected_beta": "Similar to BTC"},
+          {"polymarket": "Crypto total market cap above $X", "hedge": "BTC + ETH weighted basket", "mechanism": "Market cap proxy", "expected_beta": "0.8-0.95 vs weighted basket"}
+        ],
+        "macro_pairs": [
+          {"polymarket": "Fed cuts rate in meeting X", "hedge": "2-year Treasury futures or Fed Funds futures", "mechanism": "Rate expectation", "expected_beta": "Derived from duration"},
+          {"polymarket": "Recession in 2026", "hedge": "S&P 500 puts or VIX calls", "mechanism": "Risk sentiment", "expected_beta": "Loose, -0.3 to -0.6"},
+          {"polymarket": "CPI above X%", "hedge": "TIPS vs nominal Treasury spread", "mechanism": "Inflation expectation", "expected_beta": "0.5-0.8"}
+        ],
+        "political_pairs": [
+          {"polymarket": "Candidate X wins", "hedge": "Sector ETFs that benefit from X's policies", "mechanism": "Policy impact", "expected_beta": "Loose, requires domain expertise"},
+          {"polymarket": "Tariff on China increases", "hedge": "Short EEM (emerging market ETF) or long domestic manufacturers", "mechanism": "Trade policy impact", "expected_beta": "0.2-0.5"}
+        ]
+      },
+
+      "copula_modeling": {
+        "purpose": "Model the joint distribution of prediction market and asset prices when linear correlation is insufficient",
+        "gaussian_copula": "C(u,v) = Phi_2(Phi^{-1}(u), Phi^{-1}(v); rho). Simple but misses tail dependence.",
+        "t_copula": "Better for fat tails. Captures the phenomenon where assets become more correlated during crises.",
+        "clayton_copula": "Models lower tail dependence (assets crash together more than they rally together).",
+        "implementation": "copulae library in Python",
+        "use": "When prediction market and crypto are in the tail of the copula (extreme joint move), the signal is stronger."
+      }
+    },
+
+    "execution_considerations": {
+      "cross_platform_capital": "Capital locked on Polymarket cannot hedge on Binance. Need capital on both platforms.",
+      "settlement_mismatch": "Polymarket settles at event resolution. Binance positions can be closed anytime. Basis risk.",
+      "correlation_breakdown": "During extreme events, correlations change. The relationship you calibrated may fail exactly when you need it.",
+      "funding_rate_cost": "Perpetual futures have funding rates. If you hold a hedge for weeks, funding costs eat your edge.",
+      "latency": "Cross-platform arbitrage requires simultaneous execution. Latency between platforms creates risk."
+    },
+
+    "data_requirements": [
+      "Synchronized price feeds from Polymarket and Binance/exchange (timestamp-aligned to <1 second)",
+      "Historical data for cointegration testing (at least 3 months of concurrent data)",
+      "Funding rate history for perpetual futures",
+      "Event calendars to anticipate correlation regime changes",
+      "Real-time position tracking across platforms"
+    ],
+
+    "realistic_edge_estimate": {
+      "crypto_correlation_trades": "2-5 cents per divergence, 5-20 opportunities per week",
+      "macro_correlation_trades": "3-10 cents per divergence around data releases, 2-5 per month",
+      "political_correlation_trades": "5-15 cents during campaign events, very episodic",
+      "annual_return": "15-30% on deployed capital across both platforms",
+      "sharpe_ratio": "1.5-3.0 (correlation trading historically has good risk-adjusted returns)",
+      "key_risk": "Correlation breakdown during regime changes. Need stop-losses."
+    },
+
+    "math_as_moat": "Cointegration analysis, Kalman filtering for dynamic hedge ratios, and copula modeling for tail dependence — these are graduate-level quantitative techniques. The average Polymarket trader has no idea that the BTC prediction market is mispriced relative to Deribit options or Fed Funds futures. Your ability to compute a time-varying hedge ratio and detect divergence in real-time is the moat. No one with less math skill can replicate this.",
+
+    "starting_point": {
+      "week_1_2": "Collect synchronized data: Polymarket BTC markets + Binance BTC spot. Test for cointegration.",
+      "week_3_4": "Implement pairs trading strategy with static beta. Backtest on historical data.",
+      "week_5_8": "Add Kalman filter for dynamic beta. Backtest improvement over static.",
+      "week_9_12": "Deploy on BTC markets with small capital on both platforms. Expand to macro pairs as you validate."
+    }
+  },
+
+  "meta_analysis": {
+    "strategy_ranking_by_math_moat": [
+      {"rank": 1, "strategy": "Bayesian Updating for Live Events", "math_moat": "HIGHEST", "reason": "Requires domain-specific likelihood functions, hierarchical models, particle filters. Cannot be replicated by non-mathematicians."},
+      {"rank": 2, "strategy": "Volatility Arbitrage", "math_moat": "HIGH", "reason": "Stochastic calculus, GARCH/Heston/rough vol. Deep math with direct PnL impact."},
+      {"rank": 3, "strategy": "Multi-Market Correlation", "math_moat": "HIGH", "reason": "Cointegration, Kalman filters, copulas. Graduate-level time series."},
+      {"rank": 4, "strategy": "Kelly Portfolio", "math_moat": "MEDIUM-HIGH", "reason": "Well-known formula but multi-asset optimization with estimation uncertainty is non-trivial."},
+      {"rank": 5, "strategy": "Cross-Market Probability Extraction", "math_moat": "MEDIUM-HIGH", "reason": "Shin method, Breeden-Litzenberger, consistency checking. Requires probability theory."},
+      {"rank": 6, "strategy": "Market Making (Avellaneda-Stoikov)", "math_moat": "MEDIUM", "reason": "Well-studied framework. Implementation is the moat, not the math per se."},
+      {"rank": 7, "strategy": "Mean Reversion vs Momentum", "math_moat": "MEDIUM", "reason": "Standard time series tests. The moat is in regime detection and combining signals."}
+    ],
+
+    "recommended_implementation_order": [
+      "Phase 1 (Months 1-2): Kelly Portfolio + Cross-Market Probability Extraction. Foundation of everything else. Build probability models, compute Kelly sizes, scan for cross-market disagreements.",
+      "Phase 2 (Months 2-4): Bayesian Updating for Live Events. Deploy during elections, sports games, economic releases. This is where the largest per-event edge exists.",
+      "Phase 3 (Months 3-5): Market Making on Polymarket. Use your probability models as fair value estimates for Avellaneda-Stoikov quoting. Earn spread + rebates.",
+      "Phase 4 (Months 4-6): Mean Reversion / Momentum Signals. Add regime detection to improve timing of Kelly positions and market making.",
+      "Phase 5 (Months 5-8): Multi-Market Correlation Trading. Requires capital on multiple platforms. Build cointegration models for crypto and macro pairs.",
+      "Phase 6 (Months 6-12): Volatility Arbitrage. Most mathematically demanding. Implement GARCH, then Heston, then rough vol. Compare to prediction market implied vol."
+    ],
+
+    "combined_portfolio_expected_performance": {
+      "capital_required": "$10,000-$50,000 across platforms",
+      "annual_return_target": "25-60% (aggressive), 15-30% (conservative)",
+      "sharpe_ratio_target": "2.0-4.0 (diversified across strategies)",
+      "max_drawdown_target": "<15% with proper risk management",
+      "time_investment": "20-40 hours/week initially, 10-20 hours/week once automated",
+      "break_even_timeline": "3-6 months of development before consistent profitability"
+    },
+
+    "critical_warnings": [
+      "Estimation error is the #1 killer. Your probability model is WRONG. Kelly sizing amplifies errors. Use fractional Kelly (0.25x).",
+      "Overfitting historical data gives false confidence. Always hold out data for validation. Walk-forward testing only.",
+      "Edge decay is real. As prediction markets mature, mispricings shrink. Continuously develop new models.",
+      "Platform risk: Polymarket can change fees, APIs, or shut down. Never concentrate on one platform.",
+      "Regulatory risk: Prediction market legality varies by jurisdiction. Understand your legal exposure.",
+      "The variance risk premium in vol selling is NOT free money. It's compensation for tail risk. Size accordingly.",
+      "Correlation is not causation. Two series may appear cointegrated on historical data but diverge structurally. Use economic reasoning, not just statistics."
+    ]
+  },
+
+  "technical_stack_recommendation": {
+    "language": "Python 3.11+ (NumPy, SciPy, pandas, statsmodels, arch, hmmlearn, cvxpy, pykalman)",
+    "data": "TimescaleDB or InfluxDB for time series, Redis for real-time state",
+    "execution": "py-clob-client (Polymarket), ccxt (exchanges), WebSocket for real-time",
+    "modeling": "Jupyter for research, FastAPI for production signals",
+    "monitoring": "Grafana + Prometheus for real-time PnL and risk dashboards",
+    "backtesting": "vectorbt or custom event-driven backtester"
+  }
+}

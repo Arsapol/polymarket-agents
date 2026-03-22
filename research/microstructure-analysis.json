@@ -1,0 +1,298 @@
+{
+  "title": "Polymarket Microstructure Analysis: 5-Minute Crypto Contract Arbitrage",
+  "compiled": "March 2026",
+  "executive_summary": "The $2,314/night claim via YES+NO micro-arbitrage on 5-min BTC/ETH contracts is almost certainly fabricated. The unified order book makes YES+NO < $1.00 structurally impossible to exploit, taker fees up to 3% eat all edge near 50/50 pricing, book depth on 5-min contracts is $50-$500 at top, and API rate limits cap throughput. Realistic bot income: $50-$300/night via market making, not taker arbitrage.",
+
+  "sections": {
+    "1_order_book_reality": {
+      "liquidity_depth": {
+        "top_of_book_5min_crypto": "$50-$500 resting at best bid/ask",
+        "total_depth_within_5_cents": "$2,000-$5,000 per side (rarely more)",
+        "meaningful_price_levels": "3-8 levels with non-trivial size",
+        "tick_size": "$0.01",
+        "contrast_political_markets": "Top-of-book can exceed $10,000"
+      },
+      "yes_plus_no_below_dollar": {
+        "structural_impossibility": "On the unified CLOB, a YES buy at $0.60 IS a NO sell at $0.60. The matching engine pairs YES buyers with NO buyers when their prices sum to $1.00. There is no separate YES and NO book that can diverge.",
+        "why_it_appears_below_dollar": [
+          "Displayed prices are midpoints, not executable prices",
+          "Wide spreads make midpoints sum to < $1.00 even though executable asks sum to >= $1.00",
+          "Last trade prices shown when spread > $0.10 can be stale",
+          "Third-party aggregators with delayed data create illusions"
+        ],
+        "critical_insight": "If YES ask = $0.55 and NO ask = $0.43, you pay $0.98 for the pair. But $0.02 is the spread cost built into the book, not free money. After 3% taker fees, this is a loss."
+      },
+      "book_shape": {
+        "liquid_markets": "Thick 1-3 ticks from midpoint where MMs concentrate",
+        "5min_crypto": "Sparse quoting due to extreme inventory risk on expiring binaries, undefined greeks, low expected value of providing liquidity",
+        "during_trends": "Asymmetric -- one side bid aggressively, other side thins out"
+      },
+      "volatility_behavior": {
+        "during_fomc_cpi_major_moves": "Market makers pull quotes entirely from 5-min contracts",
+        "spread_blowout": "2-6 cents normal widens to 15-30+ cents",
+        "one_sided_book": "Everyone wants the same direction",
+        "stale_data_illusion": "This is when displayed price lags reality most, creating false arbitrage signals"
+      }
+    },
+
+    "2_execution_challenges": {
+      "timing_chain": {
+        "api_roundtrip": "50-200ms per REST request to clob.polymarket.com",
+        "off_chain_matching": "<10ms once order received by operator",
+        "eip712_signing": "5-20ms per order (py-clob-client)",
+        "total_2_leg_execution": "150-500ms best case (sequential)",
+        "price_movement_in_window": "$100 BTC move changes 5-min binary fair value by 5-20 cents"
+      },
+      "race_conditions": {
+        "professional_mms": "Builder Program access, higher rate limits, co-located infrastructure, <50ms reaction time",
+        "matching_engine_design": "YES buy at $0.60 and NO buy at $0.40 are the SAME order from the matching engine's perspective -- there is no 2-leg arbitrage to execute",
+        "mev_style_bots": "React in <50ms to book changes"
+      },
+      "partial_fill_risk": {
+        "both_fill": "Hold YES + NO = $1.00 at resolution. Profit = $1.00 - cost",
+        "only_yes_fills": "Directional binary position. Full outcome risk exposure",
+        "only_no_fills": "Same directional exposure, opposite direction",
+        "neither_fills": "No risk, no profit. Wasted API calls",
+        "severity": "On 5-min expiries, partial fill = unintentional directional speculation on expiring binary",
+        "mitigation": "Use FOK (Fill-or-Kill) orders, but frequent rejections on thin books reduce throughput dramatically"
+      }
+    },
+
+    "3_market_impact": {
+      "impact_by_size_5min_crypto": {
+        "$100": "Minimal (1-2 ticks)",
+        "$500": "Moderate (3-5 ticks)",
+        "$1000": "Severe (5-10+ ticks)",
+        "$5000": "Likely walks through entire visible book",
+        "$10000": "Unrealistic to fill on one side"
+      },
+      "slippage_model_500_usd": {
+        "level_1": "$200 @ $0.55 (0 ticks slippage)",
+        "level_2": "$150 @ $0.56 (1 tick)",
+        "level_3": "$100 @ $0.57 (2 ticks)",
+        "level_4": "$50 @ $0.58 (3 ticks)",
+        "vwap": "$0.5620",
+        "slippage_from_mid": "$0.022 (2.2 cents/share)",
+        "slippage_cost_on_500": "~$20",
+        "taker_fee_on_500": "~$15 (3%)",
+        "total_execution_cost": "~$35 on $500 trade (7% round-trip friction)"
+      },
+      "urgency_tradeoff": {
+        "problem": "5-min contracts expire, so urgency is extreme",
+        "consequence": "Cannot use passive limit orders (won't fill before expiry), must cross spread aggressively, maximizes market impact",
+        "market_response": "Counterparties demand wider spreads near expiry"
+      }
+    },
+
+    "4_optimal_execution_strategy": {
+      "order_type_comparison": {
+        "market_aggressive_limit": {
+          "advantage": "Guaranteed fill",
+          "disadvantage": "3% taker fee + slippage"
+        },
+        "limit_resting": {
+          "advantage": "0% maker fee + rebates",
+          "disadvantage": "May not fill; adverse selection risk"
+        },
+        "post_only_limit": {
+          "advantage": "Guaranteed maker status",
+          "disadvantage": "Rejected if it would cross; may never fill"
+        }
+      },
+      "order_splitting_for_1000_plus": [
+        "Split into 3-5 child orders across price levels",
+        "Use GTD (Good-Til-Date) with expiry matching contract expiry",
+        "Stagger entry by 1-2 seconds to avoid telegraphing intent",
+        "Monitor WebSocket (wss://ws-subscriptions-clob.polymarket.com/ws/market) for book changes between child orders"
+      ],
+      "information_leakage": {
+        "all_resting_orders_visible": true,
+        "iceberg_hidden_orders": "NOT supported",
+        "on_chain_visibility": "Trading pattern (address, timing, size) visible after settlement",
+        "consequence": "Large orders signal intent to every participant"
+      },
+      "queue_priority": {
+        "model": "Price-time priority",
+        "rules": [
+          "Best price filled first",
+          "Same price: earliest order filled first",
+          "No size priority or pro-rata allocation",
+          "Post-only orders that would cross are rejected, not converted to taker"
+        ],
+        "implication": "Submit limit orders early and let them rest. Canceling and re-submitting loses time priority."
+      }
+    },
+
+    "5_maker_vs_taker_decision": {
+      "taker_fee_curve_crypto": {
+        "formula": "Fee proportional to min(price, 1 - price); highest at 50/50, approaches zero at extremes",
+        "at_0.50": "~3.0% effective rate",
+        "at_0.40_or_0.60": "~2.4%",
+        "at_0.30_or_0.70": "~1.8%",
+        "at_0.20_or_0.80": "~1.2%",
+        "at_0.10_or_0.90": "~0.6%",
+        "at_0.05_or_0.95": "~0.3%"
+      },
+      "breakeven_analysis": {
+        "revenue_per_pair": "$1.00 at resolution",
+        "cost_per_pair": "YES_ask + NO_ask + fee(YES_ask) + fee(NO_ask)",
+        "example_at_50_50": {
+          "yes_ask": "$0.52",
+          "no_ask": "$0.52",
+          "fee_on_yes": "$0.0156 (3% * $0.52)",
+          "fee_on_no": "$0.0144 (3% * $0.48 effective)",
+          "total_cost": "$1.07",
+          "result": "$0.07 LOSS per pair"
+        },
+        "breakeven_condition": "YES_ask + NO_ask must be < $0.97 (combined spread > 3 cents)",
+        "reality": "3-cent combined spread only appears in extremely illiquid conditions where you cannot get both legs filled"
+      },
+      "market_making_alternative": {
+        "strategy": "Post YES bid at (fair_value - half_spread), NO bid at ((1-fair_value) - half_spread)",
+        "when_both_fill": "Collect spread on 0% fee, plus earn maker rebates",
+        "risk": "Only one side fills, leaving directional binary exposure",
+        "required_spread": "3-5 cents to cover adverse selection on 5-min crypto contracts"
+      }
+    },
+
+    "6_realistic_throughput": {
+      "api_constraints": {
+        "free_tier": "~100 req/min",
+        "builder_program": "~200-500 req/min estimated",
+        "websocket": "Real-time data, no rate limit, but data-only (not order submission)"
+      },
+      "throughput_calculation": {
+        "requests_per_trade_cycle": {
+          "get_orderbook": 1,
+          "post_order_yes": 1,
+          "post_order_no": 1,
+          "get_order_status_x2": 2,
+          "total": 5
+        },
+        "max_trades_per_minute": 20,
+        "realistic_fill_rate": "30-50%",
+        "actual_completed_trades": "6-10 per minute"
+      },
+      "theoretical_max_profit_per_night": {
+        "assumptions": "UNREALISTIC: continuous $0.02 edge, 100% fill rate, zero adverse selection, no competition, infinite depth at $100",
+        "trades_per_minute": 10,
+        "edge_per_trade": "$2.00",
+        "per_hour": "$1,200",
+        "per_8h_night": "$9,600"
+      },
+      "realistic_profit_per_night": {
+        "trades_per_minute": "2-3",
+        "edge_per_trade": "$0.25",
+        "per_hour": "$30-$45",
+        "per_8h_night": "$240-$360",
+        "note": "Even this assumes consistent edge that would be competed away within days"
+      },
+      "verdict_on_claim": {
+        "claim": "$2,314/night",
+        "would_require_either": [
+          "~$0.02 edge x ~1,200 trades/night at ~$100 each -- impossible given API limits and book depth",
+          "Large directional bets that happened to win -- not arbitrage, just gambling",
+          "Fabrication -- most likely explanation"
+        ]
+      }
+    },
+
+    "7_bot_design_recommendations": {
+      "strategy_1_passive_market_making": {
+        "verdict": "RECOMMENDED -- the only viable automated strategy on Polymarket crypto markets",
+        "algorithm": [
+          "Subscribe to WebSocket for real-time book updates",
+          "Compute fair value from external BTC/ETH spot prices (Binance, Coinbase feeds)",
+          "Post YES bid at (fair_value - half_spread)",
+          "Post NO bid at ((1 - fair_value) - half_spread), equivalently YES ask at (fair_value + half_spread)",
+          "Target spread: 3-5 cents (must exceed adverse selection cost)",
+          "Use POST-ONLY orders to guarantee maker status (0% fee)",
+          "Cancel and re-quote when spot price moves > 1 tick",
+          "Monitor inventory: if skewed, bias quotes to rebalance"
+        ],
+        "parameters": {
+          "half_spread": "1.5-2.5 cents (adjust for volatility)",
+          "max_inventory": "$500-$1,000 per side per contract",
+          "quote_refresh_rate": "Every 2-5 seconds (fits within API rate limits)",
+          "risk_limit": "Stop quoting if P&L drawdown > $50 per contract"
+        }
+      },
+      "strategy_2_informed_directional": {
+        "requirement": "Faster BTC/ETH price feed than Polymarket average participant",
+        "algorithm": [
+          "Monitor BTC/ETH spot on multiple venues (Binance, Coinbase, Kraken)",
+          "When spot diverges from Polymarket implied probability by > spread + fees: buy YES or NO accordingly",
+          "Use FOK orders to avoid partial fills",
+          "Size: $50-$200 per trade (book depth constraint)"
+        ],
+        "critical_note": "If market makers use the same Binance feed, your edge is zero"
+      },
+      "strategy_3_cross_market_arbitrage": {
+        "description": "Exploit price differences between Polymarket and Kalshi/dYdX perps/Derive options",
+        "challenges": [
+          "Different settlement times",
+          "Different fee structures",
+          "Capital locked across venues",
+          "Imperfect correlation between contracts"
+        ]
+      },
+      "unified_book_handling": {
+        "key_facts": [
+          "Buying YES at $0.60 == Selling NO at $0.60 == Someone else buying NO at $0.40",
+          "ONE book, not two. NO order book is the mirror of YES book.",
+          "Use calculateMarketPrice() SDK method to walk the book before every trade",
+          "getOrderBook() returns bids (YES bids) and asks (YES asks, i.e. NO bids at complement prices)"
+        ]
+      }
+    },
+
+    "8_claim_failure_summary": {
+      "yes_no_below_dollar": {
+        "claim_assumes": "Frequent occurrence",
+        "reality": "Structurally impossible on unified book"
+      },
+      "taker_fees": {
+        "claim_assumes": "Negligible",
+        "reality": "Up to 3% on crypto markets, eating all edge near 50/50"
+      },
+      "book_depth": {
+        "claim_assumes": "Deep enough for size",
+        "reality": "$50-$500 at top of book on 5-min contracts"
+      },
+      "execution": {
+        "claim_assumes": "Both legs fill atomically",
+        "reality": "Sequential API calls with race conditions"
+      },
+      "competition": {
+        "claim_assumes": "Bot is alone",
+        "reality": "Professional MMs with faster infrastructure"
+      },
+      "throughput": {
+        "claim_assumes": "Unlimited trades",
+        "reality": "~100 req/min API limit"
+      },
+      "edge_persistence": {
+        "claim_assumes": "Stable overnight",
+        "reality": "Competed away in minutes if real"
+      },
+      "bottom_line": "The viable play on Polymarket is market making with maker orders (0% fee + rebates), not taker-side arbitrage. Realistic returns for a well-designed MM bot: $50-$300/night with significant variance and drawdown risk, requiring $5,000-$20,000 in capital."
+    }
+  },
+
+  "sources": {
+    "polymarket_docs": [
+      "https://docs.polymarket.com/concepts/prices-orderbook",
+      "https://docs.polymarket.com/concepts/order-lifecycle",
+      "https://docs.polymarket.com/trading/orderbook",
+      "https://docs.polymarket.com/trading/fees",
+      "https://docs.polymarket.com/market-makers/maker-rebates",
+      "https://docs.polymarket.com/market-makers/getting-started",
+      "https://docs.polymarket.com/advanced/neg-risk",
+      "https://docs.polymarket.com/trading/matching-engine"
+    ],
+    "client_libraries": [
+      "https://github.com/Polymarket/py-clob-client"
+    ],
+    "prior_research": "polymarket-fees-and-mechanics.json in this directory"
+  }
+}
