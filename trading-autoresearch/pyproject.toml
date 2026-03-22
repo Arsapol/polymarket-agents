@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "trading-autoresearch"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.6.0",
+    "pyarrow>=15.0",
+    "numpy>=1.26",
+    "pandas>=2.0",
+    "requests>=2.31",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-multipart",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]

@@ -26,6 +26,28 @@ class OrderStatus(Enum):
     REJECTED = "rejected"
 
 
+class MarketCategory(Enum):
+    CRYPTO = "crypto"
+    POLITICS = "politics"
+    SPORTS = "sports"
+    WEATHER_SCIENCE = "weather_science"
+    OTHER = "other"
+
+
+class MarketRegime(Enum):
+    HIGH_VOLATILITY = "high_volatility"    # news breaking, fast price movement
+    LOW_VOLATILITY = "low_volatility"      # ranging, mean-reversion territory
+    NEAR_RESOLUTION = "near_resolution"    # last hour, convergence to 0/1
+    EFFICIENT = "efficient"                # high volume, tight spreads → abstain
+    INEFFICIENT = "inefficient"            # thin liquidity, wide spreads → edge
+
+
+class TimeHorizon(Enum):
+    SHORT = "short"    # < 24 hours to resolution
+    MEDIUM = "medium"  # 1-7 days
+    LONG = "long"      # > 7 days
+
+
 @dataclass(frozen=True)
 class NormalizedTick:
     """Universal market data tick normalized across all venues."""
@@ -38,6 +60,26 @@ class NormalizedTick:
     bid_size: Decimal
     ask_size: Decimal
     timestamp_ms: int
+
+    # Polymarket-specific enrichments (optional, None for non-PM venues)
+    category: MarketCategory | None = None
+    resolution_timestamp_ms: int | None = None
+    volume_24h: Decimal | None = None
+
+
+@dataclass(frozen=True)
+class MarketContext:
+    """Derived market context computed once per tick by the RegimeDetector."""
+
+    symbol: str
+    category: MarketCategory
+    regime: MarketRegime
+    time_horizon: TimeHorizon
+    spread_pct: float          # (ask - bid) / mid
+    hurst_exponent: float      # 0.5 = random walk, <0.5 = mean-rev, >0.5 = trending
+    realized_vol_1h: float     # rolling 1h realized volatility
+    volume_rank: float         # 0-1 percentile rank vs historical volume
+    hours_to_resolution: float
 
 
 @dataclass(frozen=True)
@@ -91,6 +133,11 @@ class Signal:
     size_suggestion: Decimal
     reason: str
     timestamp_ms: int
+
+    # Multi-model metadata
+    model_uncertainty: float = 0.0   # epistemic uncertainty (lower = more certain)
+    regime: MarketRegime | None = None
+    category: MarketCategory | None = None
 
 
 @dataclass(frozen=True)
